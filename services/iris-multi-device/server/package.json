@@ -1,0 +1,26 @@
+{
+  "name": "tech5-iris-multi-device-server",
+  "version": "1.0.0",
+  "description": "Multi-device iris scanning server for Tech5 ABIS",
+  "main": "server-multi-device.js",
+  "scripts": {
+    "start": "node server-multi-device.js",
+    "dev": "nodemon server-multi-device.js"
+  },
+  "keywords": [
+    "iris",
+    "biometric",
+    "scanner",
+    "multi-device"
+  ],
+  "author": "Tech5",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "pg": "^8.11.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

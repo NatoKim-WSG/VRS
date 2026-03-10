@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iris Scanner Control Panel</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>EKEMP T80 Iris Scanner Control Panel</h1>
+            <div class="connection-status" id="connectionStatus">
+                <span class="status-indicator" id="statusIndicator"></span>
+                <span id="statusText">Disconnected</span>
+            </div>
+        </header>
+
+        <main>
+            <!-- Device Connection Section -->
+            <section class="card">
+                <h2>Device Connection</h2>
+                <div class="form-group">
+                    <label for="deviceIp">Device IP Address:</label>
+                    <input type="text" id="deviceIp" value="192.168.0.60:5555" placeholder="192.168.0.60:5555">
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-primary" id="btnConnect">Connect Device</button>
+                    <button class="btn btn-secondary" id="btnDisconnect">Disconnect</button>
+                    <button class="btn btn-info" id="btnCheckDevices">Check Devices</button>
+                </div>
+                <div id="deviceInfo" class="info-box"></div>
+            </section>
+
+            <!-- Iris Scan Control Section -->
+            <section class="card">
+                <h2>Iris Scan Control</h2>
+                <div class="button-group">
+                    <button class="btn btn-success btn-large" id="btnStartScan">Start Iris Scan</button>
+                    <button class="btn btn-danger" id="btnStopScan">Stop Scan</button>
+                    <button class="btn btn-info" id="btnCheckApp">Check App Status</button>
+                </div>
+                <div id="scanStatus" class="info-box"></div>
+            </section>
+
+            <!-- File Transfer Section -->
+            <section class="card">
+                <h2>File Transfer</h2>
+                <div class="button-group">
+                    <button class="btn btn-primary" id="btnListFiles">List Device Files</button>
+                    <button class="btn btn-info" id="btnRefreshScans">Refresh Saved Scans</button>
+                </div>
+                <div id="deviceFiles" class="file-list"></div>
+            </section>
+
+            <!-- Saved Scans Section -->
+            <section class="card">
+                <h2>Saved Iris Scans</h2>
+                <div id="savedScans" class="scan-grid"></div>
+            </section>
+
+            <!-- Log Section -->
+            <section class="card">
+                <h2>Activity Log</h2>
+                <div id="logContainer" class="log-container"></div>
+                <button class="btn btn-secondary btn-small" id="btnClearLog">Clear Log</button>
+            </section>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

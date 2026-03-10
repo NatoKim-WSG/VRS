@@ -1,0 +1,55 @@
+# Dependencies
+node_modules/
+venv/
+__pycache__/
+*.pyc
+
+# Build artifacts
+.next/
+.gradle/
+.kotlin/
+build/
+app/build/
+*.apk
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Biometric data & user data (sensitive)
+Bio_Images/
+users.json
+server.log
+populated.json
+populated_identification.json
+
+# Environment & credentials
+.env
+*.env.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Backups & archives
+*.tar.gz
+backup/
+
+# Logs
+logs/
+*.log
+
+# Android local config
+local.properties
+
+# License files
+*.lic
+
+# Scan data
+iris_scans/
+fingerprint_scans/
+
+# Platform tools binaries (download separately)
+platform-tools/

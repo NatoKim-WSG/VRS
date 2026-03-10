@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- IriShield USB devices -->
+    <usb-device vendor-id="2689" />  <!-- IriTech vendor ID -->
+</resources>

@@ -1,0 +1,16 @@
+[Unit]
+Description=ABIS New Frontend Flask Server
+After=network.target
+
+[Service]
+Type=simple
+User=devops
+WorkingDirectory=/opt/Tech5/T5-ABIS/Test-ABIS new feature
+ExecStart=/usr/bin/python3 /opt/Tech5/T5-ABIS/Test-ABIS new feature/server.py
+Restart=always
+RestartSec=10
+StandardOutput=append:/opt/Tech5/T5-ABIS/Test-ABIS new feature/server.log
+StandardError=append:/opt/Tech5/T5-ABIS/Test-ABIS new feature/server.log
+
+[Install]
+WantedBy=multi-user.target

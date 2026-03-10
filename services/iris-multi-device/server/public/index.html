@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech5 Multi-Device Iris Scanner Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header-info {
+            display: flex;
+            gap: 30px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .panel h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .device-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .device-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #ccc;
+        }
+
+        .device-item.online {
+            border-left-color: #28a745;
+        }
+
+        .device-item.scanning {
+            border-left-color: #ffc107;
+        }
+
+        .device-item.offline {
+            border-left-color: #dc3545;
+        }
+
+        .device-info {
+            flex: 1;
+        }
+
+        .device-id {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .device-status {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .device-actions button {
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .device-actions button:hover {
+            background: #5568d3;
+        }
+
+        .device-actions button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .scan-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .scan-form input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .scan-form button {
+            padding: 12px 24px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .scan-form button:hover {
+            background: #218838;
+        }
+
+        .scan-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .scan-item {
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .scan-encounter {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .scan-quality {
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .scan-time {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-online {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-scanning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-offline {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔷 Tech5 Multi-Device Iris Scanner Dashboard</h1>
+            <div class="header-info">
+                <span>Server: <strong id="serverUrl">localhost:3002</strong></span>
+                <span>Last Update: <strong id="lastUpdate">-</strong></span>
+            </div>
+        </header>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="totalDevices">0</div>
+                <div class="stat-label">Total Devices</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="onlineDevices">0</div>
+                <div class="stat-label">Online Devices</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="scanningDevices">0</div>
+                <div class="stat-label">Currently Scanning</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalScans">0</div>
+                <div class="stat-label">Scans Today</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- Devices Panel -->
+            <div class="panel">
+                <h2>Connected Devices</h2>
+                <div id="deviceList" class="device-list">
+                    <div class="empty-state">No devices connected</div>
+                </div>
+            </div>
+
+            <!-- Scan Control Panel -->
+            <div class="panel">
+                <h2>Scan Control</h2>
+                <div class="scan-form">
+                    <input type="text" id="encounterIdInput" placeholder="Enter Encounter ID">
+                    <button onclick="broadcastScan()">Scan (Auto-assign)</button>
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 15px; color: #666; font-size: 16px;">Recent Scans</h3>
+                <div id="scanList" class="scan-list">
+                    <div class="empty-state">No scans yet</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+
+        // Update dashboard data
+        async function updateDashboard() {
+            try {
+                // Get devices
+                const devicesRes = await fetch(`${API_BASE}/api/admin/devices`);
+                const devicesData = await devicesRes.json();
+
+                if (devicesData.success) {
+                    updateDeviceList(devicesData.devices);
+                    updateStats(devicesData.devices);
+                }
+
+                // Get recent scans
+                const scansRes = await fetch(`${API_BASE}/api/admin/recent-scans?limit=10`);
+                const scansData = await scansRes.json();
+
+                if (scansData.success) {
+                    updateScanList(scansData.scans);
+                }
+
+                // Update timestamp
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+            } catch (error) {
+                console.error('Error updating dashboard:', error);
+            }
+        }
+
+        function updateStats(devices) {
+            const total = devices.length;
+            const online = devices.filter(d => d.status === 'online').length;
+            const scanning = devices.filter(d => d.status === 'scanning').length;
+
+            document.getElementById('totalDevices').textContent = total;
+            document.getElementById('onlineDevices').textContent = online;
+            document.getElementById('scanningDevices').textContent = scanning;
+        }
+
+        function updateDeviceList(devices) {
+            const listEl = document.getElementById('deviceList');
+
+            if (devices.length === 0) {
+                listEl.innerHTML = '<div class="empty-state">No devices connected</div>';
+                return;
+            }
+
+            listEl.innerHTML = devices.map(device => `
+                <div class="device-item ${device.status}">
+                    <div class="device-info">
+                        <div class="device-id">${device.deviceId}</div>
+                        <div class="device-status">
+                            <span class="status-badge status-${device.status}">${device.status.toUpperCase()}</span>
+                            &nbsp;Last seen: ${new Date(device.lastSeen).toLocaleTimeString()}
+                        </div>
+                    </div>
+                    <div class="device-actions">
+                        <button onclick="requestScan('${device.deviceId}')"
+                                ${device.status !== 'online' ? 'disabled' : ''}>
+                            Request Scan
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateScanList(scans) {
+            const listEl = document.getElementById('scanList');
+
+            if (scans.length === 0) {
+                listEl.innerHTML = '<div class="empty-state">No scans yet</div>';
+                return;
+            }
+
+            // Update total scans count (today)
+            const today = new Date().toDateString();
+            const todayScans = scans.filter(s => new Date(s.created).toDateString() === today);
+            document.getElementById('totalScans').textContent = todayScans.length;
+
+            listEl.innerHTML = scans.map(scan => `
+                <div class="scan-item">
+                    <div>
+                        <div class="scan-encounter">${scan.encounterid}</div>
+                        <div class="scan-time">${new Date(scan.created).toLocaleString()}</div>
+                    </div>
+                    <div>
+                        <span class="scan-quality">Quality: ${scan.quality || 'N/A'}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function requestScan(deviceId) {
+            const encounterId = prompt('Enter Encounter ID:');
+            if (!encounterId) return;
+
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/request-scan`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ deviceId, encounterId })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    alert('Scan requested successfully');
+                    updateDashboard();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error requesting scan: ' + error.message);
+            }
+        }
+
+        async function broadcastScan() {
+            const encounterId = document.getElementById('encounterIdInput').value.trim();
+
+            if (!encounterId) {
+                alert('Please enter an Encounter ID');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/broadcast-scan`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ encounterId })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    alert(`Scan assigned to device: ${data.deviceId}`);
+                    document.getElementById('encounterIdInput').value = '';
+                    updateDashboard();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error broadcasting scan: ' + error.message);
+            }
+        }
+
+        // Auto-refresh every 2 seconds
+        updateDashboard();
+        setInterval(updateDashboard, 2000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+========================================
+FINGERPRINT SERVICE - QUICK START
+========================================
+
+WINDOWS PC INSTALLATION:
+------------------------
+
+1. COPY FILES
+   Copy this entire folder to: C:\EnrollmentStation\
+
+2. COPY SDK DLLs
+   From DF500 SDK, copy all DLLs to: C:\EnrollmentStation\sdk\
+
+   Required files (13+ files):
+   - DTFScanner.dll
+   - DTFinger.dll
+   - DTRFP.dll
+   - opencv_*.dll (all opencv DLLs)
+   - commonf.dll, Commonfc.dll
+   - cximagedt.dll
+   - NFIQ2.dll
+   - rfml.bin, 500ftab.bin
+
+3. INSTALL PYTHON
+   Download: https://www.python.org/downloads/
+   IMPORTANT: Check "Add Python to PATH" during install
+
+4. INSTALL DF500 DRIVER
+   Run: Subpixel Device Driver V1.1.exe
+   Restart computer
+
+5. INSTALL DEPENDENCIES
+   Double-click: install_dependencies.bat
+
+6. START SERVICE
+   Double-click: start_service.bat
+
+7. TEST
+   Open browser: http://localhost:8001/test
+   Click "Capture Fingerprint"
+
+========================================
+
+TROUBLESHOOTING:
+---------------
+
+Problem: Service won't start
+Solution: Check Python installed, check PATH
+
+Problem: DLL not found
+Solution: Copy ALL SDK DLLs to sdk/ folder
+
+Problem: Scanner not detected
+Solution: Check USB connection, install driver
+
+Problem: Can't access from browser
+Solution: Service must run on same PC as browser
+
+========================================
+
+HELP:
+-----
+See README.md for detailed documentation
+
+SERVICE ENDPOINTS:
+- http://localhost:8001/          - Home
+- http://localhost:8001/health    - Health check
+- http://localhost:8001/test      - Test page
+- http://localhost:8001/capture   - Capture API (POST)
+
+========================================

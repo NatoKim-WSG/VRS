@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Tech5 QR Capture</string>
+    <string name="cancel_scan">Cancel Scan</string>
+</resources>

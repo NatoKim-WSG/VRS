@@ -1,0 +1,90 @@
+Can you create a website service where it would create an iris scan using the android device connection of the EKEMP versat-F T80 where it would use the service of Iris demo based on this things that I got and save it on this laptop rather than save it on the android device using buttons to connect and start the service:
+PS C:> adb -s 192.168.0.60:5555 shell dumpsys activity activities | findstr /i mResumedActivity
+mResumedActivity: ActivityRecord{391c77 u0 com.ekemp.t80demo/.MainActivity t134}
+PS C:> adb -s 192.168.0.60:5555 shell dumpsys window | findstr /i mCurrentFocus
+mCurrentFocus=Window{de822d u0 com.ekemp.t80demo/com.ekemp.t80demo.MainActivity}
+PS C:> adb -s 192.168.0.60:5555 shell pidof com.ekemp.t80demo
+6966
+
+IRIS SERVICE:
+PS C:\Users\ione0\Documents> # 1) Set device var
+
+$dev = "192.168.0.60:5555"
+
+2) Get the IriTech demo PID (use a different var name than $PID)
+$procId = (adb -s $dev shell pidof com.iritech.iddk.demo).Trim()
+$procId
+
+7428
+
+location:
+C:\Users\ione0\AppData\Local\Microsoft\WinGet\Packages\Genymobile.scrcpy_Microsoft.Winget.Source_8wekyb3d8bbwe\scrcpy-win64-v3.3.3
+
+USB Connection:
+PS C:\Users\ione0\Documents> adb devices
+List of devices attached
+T80F240814499 device
+192.168.0.60:5555 device
+
+Wireless CONNECTION:
+adb connect 192.168.0.60:5555
+
+This is what I got:
+PS C:> adb shell pm list packages | findstr /i
+ekemp package:com.ekemp.t80demo
+package:com.ekemp.mdmservice
+package:com.ekemp.hardware
+package:com.ekemp.ota
+PS C:> adb shell pm list packages | findstr /i
+demo package:com.ekemp.t80demo
+package:com.example.oemscandemo
+package:com.iritech.iddk.demo
+
+What the logs showed (things that definitely happened)
+
+App UI / rendering activity
+
+BufferQueueProducer / queueBuffer entries for com.iritech.iddk.demo/main.java.com.iritech.iddk.demo.IriShieldDemo with measured frame rates (e.g. fps=42.73, fps=0.10, etc.).
+→ Interpretation: the app was producing display frames — the camera/preview surface was active and rendering.
+
+Process/activity lifecycle events
+
+ActivityTaskManager warnings about pause/resume timeouts and the IriShield activity being started/removed.
+→ App attempted to run, then was paused/closed normally.
+
+Audio prompts played and stopped
+
+Many AudioTrack / AudioALSA / AudioPolicy entries: start / pause / stop for audio streams while the IriShield app was foreground.
+→ Interpretation: the app played audio (beep or voice prompt) during capture flow.
+
+Power/GPIO / peripheral power control commands
+
+RuntimeUtils messages showing shell commands executed (e.g. Power cmd:echo 0 > /sys/gpio_ctrol/usbhub_sel, echo 0 > /sys/gpio_ctrol/usba_5v, and echo 5 1 0 > sys/bus/i2c/devices/3-0058/aw9523_gpio).
+→ Interpretation: the app (or its library) toggled hardware power lines — likely powering the iris peripheral on/off via GPIO / i2c.
+
+Performance boosts / perf notifications
+
+libPerfCtl / PowerHalWrapper messages with the IriShield package and FPS changes.
+→ App requested performance boosts while operating the capture flow.
+
+Buffers released / surfaces destroyed when app exited
+
+Multiple disconnect / onDestructor / ~SurfaceControl logs for the IriShield view.
+→ App closed the preview/surface at end of capture.
+
+Stopped service:
+11-12 10:51:28.197 D/ConnectivityService( 1300): releasing NetworkRequest [ REQUEST id=181, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10121 RequestorUid: 10121 RequestorPkg: com.google.android.youtube UnderlyingNetworks: Null] ] (release request)
+11-12 10:51:28.198 D/ConnectivityService( 1300): releasing NetworkRequest [ REQUEST id=177, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10121 RequestorUid: 10121 RequestorPkg: com.google.android.youtube UnderlyingNetworks: Null] ] (release request)
+11-12 10:51:28.202 I/Zygote ( 632): Process 4866 exited due to signal 9 (Killed)
+11-12 10:51:28.204 I/libPowerHal( 659): [perfNotifyAppState] pack:com.google.android.youtube, act:com.google.android.youtube, state:3, pid:4866, uid:10121, fps:60
+11-12 10:51:28.204 I/libPowerHal( 659): [perfNotifyAppState] pack:com.google.android.youtube, pid:4866, STATE_DEAD
+11-12 10:51:28.204 D/RilUtility( 659): notify_rild_crash_pid_set certPid:-1, crash:4866, scn:0x0
+11-12 10:51:28.205 I/libprocessgroup( 1300): Successfully killed process cgroup uid 10120 pid 4520 in 0ms
+11-12 10:51:28.207 I/libprocessgroup( 1300): Successfully killed process cgroup uid 10090 pid 3463 in 0ms
+11-12 10:51:28.209 I/libprocessgroup( 1300): Successfully killed process cgroup uid 10096 pid 2822 in 0ms
+11-12 10:51:28.215 I/libprocessgroup( 1300): Successfully killed process cgroup uid 10084 pid 3380 in 0ms
+11-12 10:51:28.215 I/libprocessgroup( 1300): Successfully killed process cgroup uid 10107 pid 4707 in 0ms
+11-12 10:51:28.216 I/libprocessgroup( 1300): Successfully killed process cgroup uid 10122 pid 2955 in 0ms
+11-12 10:51:28.216 I/libprocessgroup( 1300): Successfully killed process cgroup uid 10109 pid 5893 in 0ms
+11-12 10:51:28.217 I/libprocessgroup( 1300): Successfully killed process cgroup uid 10100 pid 5962 in 0ms
+11-12 10:51:28.343 I/libPowerHal( 659): [perfLockAcq] idx:0 hdl:177 hint:25 pid:659 duration:10000 lock_user:mtkpower@1.0-se => ret_hdl:177

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biometric Capture - COMELEC</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <img src="assets/comelec_logo.png" alt="COMELEC Logo" class="logo">
+                <div class="header-text">
+                    <h1>Commission on Elections</h1>
+                    <p>Biometric Capture</p>
+                </div>
+            </div>
+        </header>
+
+        <div class="form-container">
+            <div class="form-header">
+                <h2>BACKEND PROFILE & BIOMETRIC CAPTURE</h2>
+                <p class="form-subtitle">Verify data before proceeding with capture.</p>
+            </div>
+
+            <div id="qrStatus" class="capture-status"></div>
+
+            <form id="registrationForm">
+                <div id="captureWorkflow" style="display: none;">
+                    <!-- Backend Profile for Helper App -->
+                    <!--
+                    <section class="form-section">
+                        <h3 class="section-title">Backend Profile</h3>
+                        <p class="section-subtitle">
+                            Create a backend profile ID that the Tech5 helper app will use to store and retrieve biometrics.
+                            Please verify the QR data before creating the profile.
+                        </p>
+                        <div class="button-group">
+                            <button type="button" id="createBackendProfileBtn" class="btn btn-secondary">
+                                Create Backend Profile
+                            </button>
+                        </div>
+                        <div id="backendProfileStatus" class="capture-status"></div>
+                    </section>
+                    -->
+
+                    <!-- Biometric Capture Section -->
+                    <section class="form-section biometric-section">
+                        <h3 class="section-title">Biometric Capture</h3>
+
+                        <!--
+                        <div class="capture-mode" style="margin-bottom: 16px;">
+                            <span style="font-weight: 600; margin-right: 12px;">Capture source:</span>
+                            <label class="checkbox-label" style="margin-right: 12px;">
+                                <input type="radio" name="captureMode" value="browser" checked>
+                                <span>Capture on this device</span>
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="radio" name="captureMode" value="helper">
+                                <span>Use Tech5 Helper App</span>
+                            </label>
+                        </div>
+                        -->
+
+                        <!-- Face Capture -->
+                        <div class="biometric-card active">
+                            <div class="biometric-header">
+                                <h4>Face Photo</h4>
+                                <span class="badge badge-active">Active</span>
+                            </div>
+                            <div class="biometric-content">
+                                <div id="faceCapture" class="capture-area">
+                                    <video id="faceVideo" autoplay playsinline></video>
+                                    <canvas id="faceCanvas" style="display: none;"></canvas>
+                                    <div id="facePreview" class="preview-area" style="display: none;">
+                                        <img id="faceImage" alt="Captured Face">
+                                    </div>
+                                </div>
+                                <div class="biometric-controls">
+                                    <button type="button" id="startFaceCamera" class="btn btn-primary">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                                            <circle cx="12" cy="13" r="4"></circle>
+                                        </svg>
+                                        Capture Photo
+                                    </button>
+                                    <button type="button" id="captureFace" class="btn btn-primary" style="display: none;">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                        </svg>
+                                        Capture Photo
+                                    </button>
+                                    <button type="button" id="loadHelperFace" class="btn btn-secondary">
+                                        Load From Helper
+                                    </button>
+                                    <button type="button" id="retakeFace" class="btn btn-secondary" style="display: none;">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                                            <path d="M21 3v5h-5"></path>
+                                            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                                            <path d="M3 21v-5h5"></path>
+                                        </svg>
+                                        Retake
+                                    </button>
+                                </div>
+                                <div id="faceStatus" class="capture-status"></div>
+                            </div>
+                        </div>
+
+                        <!-- Fingerprint Capture -->
+                        <div class="biometric-card active">
+                            <div class="biometric-header">
+                                <h4>Fingerprint</h4>
+                                <span class="badge badge-active">Active</span>
+                            </div>
+                            <div class="biometric-content">
+                                <div id="fingerprintCapture" class="capture-area">
+                                    <div id="fingerprintPreview" class="preview-area" style="display: none;">
+                                        <div id="fingerprintGrid" style="
+                                            display: grid;
+                                            grid-template-columns: repeat(5, 1fr);
+                                            gap: 8px;
+                                            padding: 8px;
+                                        ">
+                                            <!-- 10 thumbnail slots will be populated by JavaScript -->
+                                        </div>
+                                    </div>
+                                    <div id="fingerprintPlaceholder" class="placeholder-message">
+                                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 0 0 8 11a4 4 0 1 1 8 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0 0 15.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 0 0 8 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"></path>
+                                        </svg>
+                                        <p>Click button below to capture 10 fingerprints</p>
+                                    </div>
+                                </div>
+                                <div class="biometric-controls">
+                                    <button type="button" id="captureFingerprint" class="btn btn-primary">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 0 0 8 11a4 4 0 1 1 8 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0 0 15.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 0 0 8 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"></path>
+                                        </svg>
+                                        Capture Fingerprint
+                                    </button>
+                                    <!--
+                                    <button type="button" id="captureFingerprintTablet" class="btn btn-secondary">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect x="4" y="3" width="16" height="18" rx="2" ry="2"></rect>
+                                            <circle cx="12" cy="19" r="1"></circle>
+                                        </svg>
+                                        Capture Fingerprint Using Tablet
+                                    </button>
+                                    <button type="button" id="startHelperCapture" class="btn btn-secondary">
+                                        Open Tech5 Helper
+                                    </button>
+                                    -->
+                                    <button type="button" id="loadHelperFingerprint" class="btn btn-secondary">
+                                        Load From Helper
+                                    </button>
+                                    <button type="button" id="retakeFingerprint" class="btn btn-secondary" style="display: none;">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                                            <path d="M21 3v5h-5"></path>
+                                            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                                            <path d="M3 21v-5h5"></path>
+                                        </svg>
+                                        Retake
+                                    </button>
+                                </div>
+                                <div id="fingerprintStatus" class="capture-status"></div>
+                            </div>
+                        </div>
+
+                        <!-- Iris Scan -->
+                        <div class="biometric-card active">
+                            <div class="biometric-header">
+                                <h4>Iris Scan</h4>
+                                <span class="badge badge-active">Active</span>
+                            </div>
+                            <div class="biometric-content">
+                                <div id="irisCapture" class="capture-area">
+                                    <div id="irisPreview" class="preview-area" style="display: none;">
+                                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                                            <div>
+                                                <p style="font-weight: 600; margin-bottom: 8px;">Left Eye</p>
+                                                <img id="irisLeftImage" alt="Left Iris" style="width: 100%; border-radius: 8px; border: 2px solid #10b981;">
+                                            </div>
+                                            <div>
+                                                <p style="font-weight: 600; margin-bottom: 8px;">Right Eye</p>
+                                                <img id="irisRightImage" alt="Right Iris" style="width: 100%; border-radius: 8px; border: 2px solid #10b981;">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div id="irisPlaceholder" class="placeholder-message">
+                                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <circle cx="12" cy="12" r="6"></circle>
+                                            <circle cx="12" cy="12" r="2"></circle>
+                                        </svg>
+                                        <p>Click button below to capture iris scan</p>
+                                    </div>
+                                </div>
+                                <div class="biometric-controls">
+                                    <button type="button" id="captureIris" class="btn btn-primary">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <circle cx="12" cy="12" r="6"></circle>
+                                            <circle cx="12" cy="12" r="2"></circle>
+                                        </svg>
+                                        Capture Iris
+                                    </button>
+                                    <button type="button" id="loadHelperIris" class="btn btn-secondary">
+                                        Load From Helper
+                                    </button>
+                                    <button type="button" id="retakeIris" class="btn btn-secondary" style="display: none;">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                                            <path d="M21 3v5h-5"></path>
+                                            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                                            <path d="M3 21v-5h5"></path>
+                                        </svg>
+                                        Retake
+                                    </button>
+                                </div>
+                                <div id="irisStatus" class="capture-status"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Submit Section -->
+                    <section class="form-section">
+                        <div class="button-group">
+                            <button type="reset" class="btn btn-secondary btn-large">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                                Clear Form
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-large" id="testQrBtn" disabled>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 20h9"></path>
+                                    <path d="M12 4h9"></path>
+                                    <path d="M12 12h9"></path>
+                                    <path d="M3 5h5v5H3z"></path>
+                                    <path d="M3 14h5v5H3z"></path>
+                                </svg>
+                                Test QR Only
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-large" id="scanForRecordsBtn" style="background: #3b82f6; color: white;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <path d="m21 21-4.35-4.35"></path>
+                                </svg>
+                                Scan for Records
+                            </button>
+                            <button type="submit" class="btn btn-primary btn-large" id="submitBtn" disabled>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                </svg>
+                                Submit Registration
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            </form>
+        </div>
+
+        <!-- QR Verification Modal -->
+        <div id="qrVerifyModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <h2 id="qrVerifyTitle">Verify Registration Data</h2>
+                <p id="qrVerifyHint">Enter the decryption key and confirm the details before capture.</p>
+                <div id="qrDecryptControls">
+                    <input type="password" id="qrDecryptKey" class="qr-key-input" placeholder="Enter decryption key">
+                    <div class="button-group">
+                        <button type="button" id="qrDecryptBtn" class="btn btn-primary">Decrypt</button>
+                    </div>
+                </div>
+                <div id="qrSummary" class="qr-summary" style="display: none;"></div>
+                <div id="qrConfirmActions" class="button-group" style="display: none;">
+                    <button type="button" id="qrConfirmBtn" class="btn btn-primary">Confirm Data</button>
+                    <button type="button" id="qrRejectBtn" class="btn btn-secondary">Data Incorrect</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+            <div class="loading-spinner"></div>
+            <p>Processing your registration...</p>
+        </div>
+
+        <!-- Success Modal -->
+        <div id="successModal" class="modal" style="display: none;">
+            <div class="modal-content success">
+                <div class="modal-icon">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                </div>
+                <h2>Registration Successful!</h2>
+                <p id="successMessage">Your voter registration has been submitted successfully.</p>
+                <div id="successDetails"></div>
+                <button type="button" class="btn btn-primary" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+
+        <!-- Error Modal -->
+        <div id="errorModal" class="modal" style="display: none;">
+            <div class="modal-content error">
+                <div class="modal-icon">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="15" y1="9" x2="9" y2="15"></line>
+                        <line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                </div>
+                <h2>Registration Failed</h2>
+                <p id="errorMessage">An error occurred while processing your registration.</p>
+                <button type="button" class="btn btn-primary" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+
+        <!-- Scan Results Modal -->
+        <div id="scanResultsModal" class="modal" style="display: none;">
+            <div class="modal-content" style="max-width: 600px; max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column;">
+                <h2 id="scanResultsTitle" style="flex-shrink: 0;">Biometric Scan Results</h2>
+                <div id="scanResultsContent" style="margin: 20px 0; flex: 1; overflow-y: auto;"></div>
+                <button type="button" class="btn btn-primary" onclick="closeScanResultsModal()" style="flex-shrink: 0; margin-top: auto;">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2025 Commission on Elections. All rights reserved.</p>
+        <p>Created by iOne Resources Inc.</p>
+    </footer>
+
+    <script src="qr_flow.js"></script>
+    <script src="capture_qr.js"></script>
+    <script src="app.js?v=20"></script>
+</body>
+</html>

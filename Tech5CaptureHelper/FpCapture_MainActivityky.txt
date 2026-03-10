@@ -1,0 +1,888 @@
+package com.example.fpcapture
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.util.Log
+import android.view.View
+import android.widget.*
+import androidx.appcompat.app.AppCompatActivity
+import com.integratedbiometrics.ibscanultimate.IBScan
+import com.integratedbiometrics.ibscanultimate.IBScanDevice
+import com.integratedbiometrics.ibscanultimate.IBScanDeviceListener
+import com.integratedbiometrics.ibscanultimate.IBScanException
+import com.integratedbiometrics.ibscanultimate.IBScanListener
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+
+class MainActivity : AppCompatActivity(),
+    IBScanListener,
+    IBScanDeviceListener {
+
+    companion object {
+        private const val TAG = "FP_CAPTURE"
+
+        private const val MODE_SINGLE = 1
+        private const val MODE_FOUR_FINGERS = 2
+        private const val MODE_TWO_THUMBS = 3
+
+
+        // Keep a process-wide IBScan instance so the SDK
+        // is initialized only once per app process.
+        private var sharedIbScan: IBScan? = null
+    }
+
+    private enum class CaptureMode {
+        SINGLE, FOUR_FINGERS, TWO_THUMBS
+    }
+
+    private fun logToFile(message: String) {
+        try {
+            val baseDir = getExternalFilesDir(null) ?: return
+            val logDir = File(baseDir, "logs")
+            if (!logDir.exists()) {
+                logDir.mkdirs()
+            }
+            val logFile = File(logDir, "fpcapture.log")
+            val ts = System.currentTimeMillis()
+            logFile.appendText("$ts: $message\n")
+        } catch (_: Exception) {
+            // ignore logging errors
+        }
+    }
+
+    private var ibScan: IBScan? = null
+    private var ibDevice: IBScanDevice? = null
+
+    private lateinit var tvDeviceInfo: TextView
+    private lateinit var tvScanners: TextView
+    private lateinit var tvNfiq: TextView
+    private lateinit var tvFrameTime: TextView
+    private lateinit var tvStatus: TextView
+    private lateinit var imgPreview: ImageView
+
+    private lateinit var btnStart: Button
+    private lateinit var btnCapture: Button
+    private lateinit var btnStop: Button
+    private lateinit var spinnerCaptureType: Spinner
+    private lateinit var chkSpoof: CheckBox
+
+    private var currentMode: Int = MODE_SINGLE
+    private var isLeftHand: Boolean = true
+
+    private val tenFingers = arrayOfNulls<ByteArray>(10)
+    private var captureStep: Int = 0  // 0 = nothing yet, 1..3 = steps
+
+    private var resultSent: Boolean = false
+
+    // --- Helpers to return results to Tech5CaptureHelper ---
+
+    private fun bitmapToJpegBytes(bitmap: Bitmap): ByteArray {
+        val stream = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, stream)
+        return stream.toByteArray()
+    }
+
+    private fun finishWithAllFingers(
+        finger1: ByteArray?,
+        finger2: ByteArray?,
+        finger3: ByteArray?,
+        finger4: ByteArray?,
+        finger5: ByteArray?,
+        finger6: ByteArray?,
+        finger7: ByteArray?,
+        finger8: ByteArray?,
+        finger9: ByteArray?,
+        finger10: ByteArray?
+    ) {
+
+        val nonNullCount = listOf(
+            finger1, finger2, finger3, finger4, finger5,
+            finger6, finger7, finger8, finger9, finger10
+        ).count { it != null }
+
+        logToFile("finishWithAllFingers called; nonNullCount=$nonNullCount")
+
+        Log.i(
+            TAG,
+            "finishWithAllFingers called; non-null fingers=$nonNullCount"
+        )
+
+        val resultIntent = Intent().apply {
+            finger1?.let { putExtra("finger_1", it) }
+            finger2?.let { putExtra("finger_2", it) }
+            finger3?.let { putExtra("finger_3", it) }
+            finger4?.let { putExtra("finger_4", it) }
+            finger5?.let { putExtra("finger_5", it) }
+            finger6?.let { putExtra("finger_6", it) }
+            finger7?.let { putExtra("finger_7", it) }
+            finger8?.let { putExtra("finger_8", it) }
+            finger9?.let { putExtra("finger_9", it) }
+            finger10?.let { putExtra("finger_10", it) }
+        }
+
+        // Mark that we sent a result back to the caller
+        resultSent = true
+
+        // Return the result to the calling activity (Tech5CaptureHelper)
+        setResult(Activity.RESULT_OK, resultIntent)
+        finish()
+    }
+
+    // --- Activity lifecycle ---
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        val requestType = intent.getStringExtra("request_type")
+
+        logToFile("onCreate: request_type=$requestType intent=$intent")
+        Log.i(TAG, "onCreate: request_type=$requestType, intent=$intent")
+
+        // Views
+        tvDeviceInfo = findViewById(R.id.tvDeviceInfo)
+        tvScanners = findViewById(R.id.tvScanners)
+        tvNfiq = findViewById(R.id.tvNfiq)
+        tvFrameTime = findViewById(R.id.tvFrameTime)
+        tvStatus = findViewById(R.id.tvStatus)
+        imgPreview = findViewById(R.id.imgPreview)
+
+        btnStart = findViewById(R.id.btnStart)
+        btnCapture = findViewById(R.id.btnCapture)
+        btnStop = findViewById(R.id.btnStop)
+        spinnerCaptureType = findViewById(R.id.spinnerCaptureType)
+        chkSpoof = findViewById(R.id.chkSpoof)
+
+        btnStart.setOnClickListener { startFlowAndCapture() }
+        btnCapture.setOnClickListener { captureNow() }
+        btnStop.setOnClickListener { stopCapture() }
+
+        setupCaptureTypeSpinner()
+
+        tvStatus.text = "Status: Ready"
+
+        // Initialize IBScan and ask for USB permission
+        ensureIbScan()
+        updateScannerCountAndInfo()
+        requestUsbPermissionForScanDevices()
+    }
+
+    override fun onDestroy() {
+        logToFile("onDestroy: resultSent=$resultSent")
+        super.onDestroy()
+        try {
+            ibDevice?.let { dev ->
+                try {
+                    dev.cancelCaptureImage()
+                } catch (_: IBScanException) {
+                }
+                dev.close()
+            }
+            ibDevice = null
+
+            // Leave power on; avoid triggering a USB detach/attach that can wake other apps
+            // GpioUtils.write("/sys/gpio_ctrol/fp_5v", "0\n")
+        } catch (_: Exception) {
+        }
+    }
+
+    // --- Spinner for capture mode ---
+
+    private fun setupCaptureTypeSpinner() {
+        val adapter = ArrayAdapter.createFromResource(
+            this,
+            R.array.capture_type_options,
+            android.R.layout.simple_spinner_item
+        )
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        spinnerCaptureType.adapter = adapter
+        spinnerCaptureType.setSelection(0)
+        spinnerCaptureType.onItemSelectedListener =
+            object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) {
+                    when (position) {
+                        // Single finger (Left)
+                        0 -> {
+                            currentMode = MODE_SINGLE
+                            isLeftHand = true
+                        }
+                        // Single finger (Right)
+                        1 -> {
+                            currentMode = MODE_SINGLE
+                            isLeftHand = false
+                        }
+                        // 4 fingers (Left)
+                        2 -> {
+                            currentMode = MODE_FOUR_FINGERS
+                            isLeftHand = true
+                        }
+                        // 4 fingers (Right)
+                        3 -> {
+                            currentMode = MODE_FOUR_FINGERS
+                            isLeftHand = false
+                        }
+                        // Both thumbs
+                        4 -> {
+                            currentMode = MODE_TWO_THUMBS
+                        }
+                    }
+                    tvStatus.text = when (currentMode) {
+                        MODE_FOUR_FINGERS ->
+                            if (isLeftHand) "Mode: 4 fingers (Left)" else "Mode: 4 fingers (Right)"
+                        MODE_TWO_THUMBS -> "Mode: Both thumbs"
+                        else ->
+                            if (isLeftHand) "Mode: Single finger (Left)" else "Mode: Single finger (Right)"
+                    }
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>?) {}
+            }
+    }
+
+    // --- IBScan initialization / USB permission ---
+
+    private fun ensureIbScan(): Boolean {
+        // Reuse existing instance for this Activity.
+        if (ibScan != null) return true
+
+        // Reuse process-wide instance if already created.
+        sharedIbScan?.let { existing ->
+            ibScan = existing
+            ibScan?.setScanListener(this)
+            return true
+        }
+
+        return try {
+            val instance = IBScan.getInstance(applicationContext)
+            sharedIbScan = instance
+            ibScan = instance
+            ibScan?.setScanListener(this)
+            Log.i(TAG, "IBScan initialized")
+            true
+        } catch (e: IBScanException) {
+            // Some SDK versions may throw ALREADY_INITIALIZED even when
+            // the library is usable; treat that as success if we have a shared instance.
+            if (e.type == IBScanException.Type.ALREADY_INITIALIZED && sharedIbScan != null) {
+                Log.w(TAG, "IBScan already initialized, reusing shared instance")
+                ibScan = sharedIbScan
+                ibScan?.setScanListener(this)
+                true
+            } else {
+                Log.e(TAG, "IBScan init failed", e)
+                tvStatus.text = "IBScan init failed: ${e.type}"
+                false
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "IBScan init failed", e)
+            tvStatus.text = "IBScan init failed: ${e.message}"
+            false
+        }
+    }
+
+    private fun updateScannerCountAndInfo() {
+        val scan = ibScan ?: return
+        try {
+            val count = scan.deviceCount
+            tvScanners.text = "#Scanners: $count"
+            tvDeviceInfo.text = if (count > 0) "Device: Scanner 0" else "Device: None"
+        } catch (e: IBScanException) {
+            Log.e(TAG, "getDeviceCount failed", e)
+            tvStatus.text = "getDeviceCount failed: ${e.type}"
+        }
+    }
+
+    /**
+     * Ask Android for USB permission on any attached devices that IBScan recognizes.
+     */
+    private fun requestUsbPermissionForScanDevices() {
+        val manager = getSystemService(Context.USB_SERVICE) as? UsbManager ?: return
+        val scan = ibScan ?: return
+
+        val deviceList = manager.deviceList.values
+        for (device in deviceList) {
+            if (IBScan.isScanDevice(device)) {
+                val hasPermission = manager.hasPermission(device)
+                if (!hasPermission) {
+                    Log.i(TAG, "Requesting USB permission for deviceId=${device.deviceId}")
+                    try {
+                        scan.requestPermission(device.deviceId)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "requestPermission failed for deviceId=${device.deviceId}", e)
+                    }
+                } else {
+                    Log.i(TAG, "Already have USB permission for deviceId=${device.deviceId}")
+                }
+            }
+        }
+    }
+
+    // --- Start / Capture / Stop flow ---
+
+    private fun startFlowAndCapture() {
+        tvStatus.text = "Initializing fingerprint device..."
+
+        logToFile(
+            "startFlowAndCapture: currentMode=$currentMode isLeftHand=$isLeftHand captureStep(before)=$captureStep"
+        )
+
+        Log.i(
+            TAG,
+            "startFlowAndCapture: currentMode=$currentMode isLeftHand=$isLeftHand captureStep(before)=$captureStep"
+        )
+
+
+//        // Fresh 10-finger buffer for each new 4-2-4 sequence.
+//        tenFingers.fill(null)
+//        captureStep = 0
+
+
+
+        // Optional GPIO power on: keep if you have this util, otherwise remove.
+        try {
+            GpioUtils.write("/sys/gpio_ctrol/fp_5v", "1\n")
+        } catch (e: Exception) {
+            Log.w(TAG, "GPIO power on failed / not needed: $e")
+        }
+
+        try {
+            // 1) Ensure IBScan is ready
+            if (!ensureIbScan()) return
+
+            // 2) Get device count from SDK
+            val count = try {
+                ibScan?.deviceCount ?: 0
+            } catch (e: IBScanException) {
+                Log.e(TAG, "getDeviceCount failed", e)
+                tvStatus.text = "getDeviceCount failed: ${e.type}"
+                0
+            }
+            Log.i(TAG, "Scanner count from SDK: $count")
+            tvScanners.text = "#Scanners: $count"
+
+            if (count <= 0) {
+                tvStatus.text = "No fingerprint devices found."
+                return
+            }
+
+            // 3) Open first device if not already open
+            if (ibDevice == null) {
+                ibDevice = ibScan?.openDevice(0)
+                ibDevice?.setScanDeviceListener(this)
+                Log.i(TAG, "openDevice(0) called, ibDevice=$ibDevice")
+            }
+
+            if (ibDevice == null) {
+                tvStatus.text = "Failed to open scanner device 0"
+                return
+            }
+
+            tvDeviceInfo.text = "Device: Scanner 0"
+
+            captureStep = when {
+                currentMode == MODE_FOUR_FINGERS && !isLeftHand -> 1
+                currentMode == MODE_TWO_THUMBS -> 2
+                currentMode == MODE_FOUR_FINGERS && isLeftHand -> 3
+                else -> 0
+            }
+
+            runOnUiThread {
+                tvStatus.text = when (captureStep) {
+                    1 -> "Capture 1/3: Right hand – 4 fingers"
+                    2 -> "Capture 2/3: Both thumbs"
+                    3 -> "Capture 3/3: Left hand – 4 fingers"
+                    else -> "Device opened. Starting capture..."
+                }
+            }
+
+            // 4) Begin capture on this device
+            beginCaptureOnDevice()
+        } catch (e: IBScanException) {
+            Log.e(TAG, "IBScan error", e)
+            tvStatus.text = "IBScan error: ${e.type}"
+        }
+    }
+
+    private fun beginCaptureOnDevice() {
+        val dev = ibDevice ?: return
+
+        // Map our simple modes to IBScan image type
+        val imageType = when (currentMode) {
+            MODE_FOUR_FINGERS -> IBScanDevice.ImageType.FLAT_FOUR_FINGERS
+            MODE_TWO_THUMBS -> IBScanDevice.ImageType.FLAT_TWO_FINGERS
+            else -> IBScanDevice.ImageType.FLAT_SINGLE_FINGER
+        }
+
+        val resolution = IBScanDevice.ImageResolution.RESOLUTION_500
+
+        try {
+            // Use default capture options (SDK handles auto/manual behavior).
+            dev.beginCaptureImage(imageType, resolution, 0)
+
+            tvStatus.text = "Capturing: $imageType"
+        } catch (e: IBScanException) {
+            Log.e(TAG, "beginCaptureImage failed", e)
+            tvStatus.text = "beginCaptureImage failed: ${e.type}"
+        }
+    }
+
+    private fun captureNow() {
+        // If using manual capture, you can trigger takeResultImageManually() here
+        val dev = ibDevice ?: return
+        try {
+            dev.captureImageManually()
+            tvStatus.text = "Manual capture requested"
+        } catch (e: IBScanException) {
+            Log.e(TAG, "captureImageManually failed", e)
+            tvStatus.text = "captureImageManually failed: ${e.type}"
+        }
+    }
+
+    private fun stopCapture() {
+        val dev = ibDevice ?: return
+        try {
+            dev.cancelCaptureImage()
+            tvStatus.text = "Capture stopped"
+        } catch (e: IBScanException) {
+            Log.e(TAG, "cancelCaptureImage failed", e)
+            tvStatus.text = "cancelCaptureImage failed: ${e.type}"
+        }
+    }
+
+    // --- IBScanListener ---
+
+    override fun scanDeviceAttached(deviceId: Int) {
+        Log.i(TAG, "scanDeviceAttached: $deviceId")
+        val scan = ibScan ?: return
+        try {
+            // IBScan API provides hasPermission(deviceId) in the sample
+            val hasPermission = scan.hasPermission(deviceId)
+            if (!hasPermission) {
+                Log.i(TAG, "No permission for deviceId=$deviceId, requesting...")
+                scan.requestPermission(deviceId)
+            } else {
+                Log.i(TAG, "Already have permission for deviceId=$deviceId")
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "scanDeviceAttached: permission check failed for deviceId=$deviceId", e)
+        }
+    }
+
+    override fun scanDeviceDetached(deviceId: Int) {
+        Log.i(TAG, "scanDeviceDetached: $deviceId")
+    }
+
+    override fun scanDevicePermissionGranted(deviceId: Int, granted: Boolean) {
+        Log.i(TAG, "scanDevicePermissionGranted deviceId=$deviceId granted=$granted")
+        if (!granted) {
+            runOnUiThread {
+                tvStatus.text = "USB permission denied for device $deviceId"
+            }
+            return
+        }
+
+        runOnUiThread {
+            tvStatus.text = "USB permission granted for device $deviceId, opening..."
+        }
+
+        try {
+            ibDevice = ibScan?.openDevice(deviceId)
+            ibDevice?.setScanDeviceListener(this)
+
+            runOnUiThread {
+                tvDeviceInfo.text = "Device: Scanner $deviceId"
+                tvStatus.text = "Device opened. Starting capture..."
+            }
+            beginCaptureOnDevice()
+        } catch (e: IBScanException) {
+            Log.e(TAG, "openDevice after permission failed", e)
+            runOnUiThread { tvStatus.text = "openDevice failed: ${e.type}" }
+        }
+    }
+
+    override fun scanDeviceInitProgress(deviceIndex: Int, progressValue: Int) {
+        runOnUiThread {
+            tvStatus.text = "Initializing device $deviceIndex: $progressValue%"
+        }
+    }
+
+    override fun scanDeviceCountChanged(deviceCount: Int) {
+        runOnUiThread {
+            tvScanners.text = "#Scanners: $deviceCount"
+        }
+    }
+
+    override fun scanDeviceOpenComplete(
+        deviceIndex: Int,
+        device: IBScanDevice?,
+        exception: IBScanException?
+    ) {
+        if (exception != null) {
+            Log.e(TAG, "Async open failed for index=$deviceIndex: ${exception.type}")
+        } else {
+            Log.i(TAG, "Async open complete for index=$deviceIndex")
+        }
+    }
+
+    // --- IBScanDeviceListener ---
+
+    override fun deviceCommunicationBroken(device: IBScanDevice) {
+        Log.e(TAG, "Device communication broken")
+        runOnUiThread {
+            tvStatus.text = "Communication broken"
+        }
+    }
+
+    override fun deviceImagePreviewAvailable(
+        device: IBScanDevice,
+        image: IBScanDevice.ImageData
+    ) {
+        val bmp = image.toBitmap()
+        val frameTimeMs = (image.frameTime * 1000.0).toInt()
+
+        runOnUiThread {
+            imgPreview.setImageBitmap(bmp)
+            tvFrameTime.text = "FrameTime: ${frameTimeMs} ms"
+        }
+    }
+
+    override fun deviceFingerCountChanged(
+        device: IBScanDevice,
+        fingerState: IBScanDevice.FingerCountState
+    ) {
+        Log.i(TAG, "Finger count state: $fingerState")
+    }
+
+    override fun deviceFingerQualityChanged(
+        device: IBScanDevice,
+        fingerQualities: Array<IBScanDevice.FingerQualityState>
+    ) {
+        // Optional: show per-finger quality
+    }
+
+    override fun deviceAcquisitionBegun(
+        device: IBScanDevice,
+        imageType: IBScanDevice.ImageType
+    ) {
+        runOnUiThread {
+            tvStatus.text = "Acquisition begun: $imageType"
+        }
+    }
+
+    override fun deviceAcquisitionCompleted(
+        device: IBScanDevice,
+        imageType: IBScanDevice.ImageType
+    ) {
+        runOnUiThread {
+            tvStatus.text = "Acquisition completed: $imageType"
+        }
+    }
+
+    override fun deviceImageResultAvailable(
+        device: IBScanDevice,
+        image: IBScanDevice.ImageData,
+        imageType: IBScanDevice.ImageType,
+        splitImageArray: Array<IBScanDevice.ImageData>?
+    ) {
+        try {
+            val baseDir = getExternalFilesDir(null)
+            if (baseDir == null) {
+                Log.e(TAG, "getExternalFilesDir(null) returned null")
+                logToFile("deviceImageResultAvailable: getExternalFilesDir(null) == null")
+                return
+            }
+            logToFile("deviceImageResultAvailable: baseDir=${baseDir.absolutePath}")
+
+            val fpDir = File(baseDir, "Fingerprints")
+            if (!fpDir.exists() && !fpDir.mkdirs()) {
+                Log.e(TAG, "Failed to create Fingerprints dir: ${fpDir.absolutePath}")
+                logToFile("deviceImageResultAvailable: failed to create dir ${fpDir.absolutePath}")
+                return
+            }
+
+            val timestamp = System.currentTimeMillis()
+            val fileName = if (currentMode == MODE_TWO_THUMBS) {
+                "fp_both_thumbs_${timestamp}.png"
+            } else {
+                val typeLabel = when (currentMode) {
+                    MODE_FOUR_FINGERS -> "4f"
+                    else -> "single"
+                }
+                val handLabel = if (isLeftHand) "L" else "R"
+                "fp_${typeLabel}_${handLabel}_${timestamp}.png"
+            }
+            val outFile = File(fpDir, fileName)
+            logToFile("deviceImageResultAvailable: saving group PNG to ${outFile.absolutePath}")
+
+            val ok = image.saveToFile(outFile, "PNG")
+            logToFile("deviceImageResultAvailable: saved=$ok group PNG at ${outFile.absolutePath}")
+
+            val nfiq = try {
+                device.calculateNfiqScore(image)
+            } catch (e: IBScanException) {
+                Log.w(TAG, "calculateNfiqScore failed: ${e.type}")
+                -1
+            }
+
+            Log.i(TAG, "Saved=$ok path=${outFile.absolutePath} nfiq=$nfiq")
+
+            runOnUiThread {
+                imgPreview.setImageBitmap(image.toBitmap())
+                tvNfiq.text = "NFIQ: $nfiq"
+                tvStatus.text = "Saved to:\n${outFile.absolutePath}"
+            }
+
+            // Automatically begin a new capture for next finger.
+//            beginCaptureOnDevice()
+        } catch (e: IOException) {
+            Log.e(TAG, "Saving image failed", e)
+            runOnUiThread { tvStatus.text = "Save failed: ${e.message}" }
+        }
+    }
+
+    override fun deviceImageResultExtendedAvailable(
+        device: IBScanDevice,
+        imageStatus: IBScanException?,
+        image: IBScanDevice.ImageData?,
+        imageType: IBScanDevice.ImageType?,
+        detectedFingerCount: Int,
+        segmentImageArray: Array<IBScanDevice.ImageData>?,
+        segmentPositionArray: Array<IBScanDevice.SegmentPosition>?
+    ) {
+        if (image == null || segmentImageArray == null || segmentPositionArray == null) {
+            return
+        }
+
+        try {
+            drawFingerSegmentsOnPreview(image, segmentPositionArray)
+            saveFingerSegments(device, imageType, segmentImageArray, segmentPositionArray)
+        } catch (e: Exception) {
+            Log.e(TAG, "Extended result handling failed", e)
+        }
+    }
+
+    override fun devicePlatenStateChanged(
+        device: IBScanDevice,
+        platenState: IBScanDevice.PlatenState
+    ) {
+        Log.i(TAG, "Platen state changed: $platenState")
+    }
+
+    override fun deviceWarningReceived(device: IBScanDevice, exception: IBScanException) {
+        Log.w(TAG, "Device warning: ${exception.type}")
+    }
+
+    override fun devicePressedKeyButtons(device: IBScanDevice, pressedKeyCode: Int) {
+        Log.i(TAG, "Device key pressed: $pressedKeyCode")
+    }
+
+    // --- Segment preview + save + return to helper ---
+
+    private fun drawFingerSegmentsOnPreview(
+        fullImage: IBScanDevice.ImageData,
+        segmentPositionArray: Array<IBScanDevice.SegmentPosition>
+    ) {
+        val base = fullImage.toBitmap() ?: return
+        val bmp = base.copy(Bitmap.Config.ARGB_8888, true)
+        val canvas = Canvas(bmp)
+        val paint = Paint().apply {
+            style = Paint.Style.STROKE
+            color = Color.GREEN
+            strokeWidth = 4f
+        }
+
+        for (seg in segmentPositionArray) {
+            val minX = minOf(seg.x1, seg.x2, seg.x3, seg.x4)
+            val maxX = maxOf(seg.x1, seg.x2, seg.x3, seg.x4)
+            val minY = minOf(seg.y1, seg.y2, seg.y3, seg.y4)
+            val maxY = maxOf(seg.y1, seg.y2, seg.y3, seg.y4)
+            canvas.drawRect(
+                minX.toFloat(),
+                minY.toFloat(),
+                maxX.toFloat(),
+                maxY.toFloat(),
+                paint
+            )
+        }
+
+        runOnUiThread {
+            imgPreview.setImageBitmap(bmp)
+        }
+    }
+
+    private fun saveFingerSegments(
+        device: IBScanDevice,
+        imageType: IBScanDevice.ImageType?,
+        segmentImageArray: Array<IBScanDevice.ImageData>,
+        segmentPositionArray: Array<IBScanDevice.SegmentPosition>
+    ) {
+        val baseDir = getExternalFilesDir(null)
+        if (baseDir == null) {
+            Log.e(TAG, "saveFingerSegments: getExternalFilesDir(null) returned null")
+            logToFile("saveFingerSegments: getExternalFilesDir(null) == null")
+            return
+        }
+        logToFile("saveFingerSegments: baseDir=${baseDir.absolutePath}")
+
+        val fpDir = File(baseDir, "Fingerprints/Segments")
+        if (!fpDir.exists() && !fpDir.mkdirs()) {
+            Log.e(TAG, "Failed to create segments dir: ${fpDir.absolutePath}")
+            logToFile("saveFingerSegments: failed to create dir ${fpDir.absolutePath}")
+            return
+        }
+        logToFile("saveFingerSegments: writing segment PNGs under ${fpDir.absolutePath}")
+
+        val timestamp = System.currentTimeMillis()
+
+        val indicesByX = segmentPositionArray.indices.sortedBy { idx ->
+            val seg = segmentPositionArray[idx]
+            minOf(seg.x1, seg.x2, seg.x3, seg.x4)
+        }
+
+        // Optional: save PNGs
+        for ((rank, idx) in indicesByX.withIndex()) {
+            val segImage = segmentImageArray[idx]
+            val label = fingerLabelForSegment(rank, imageType, isLeftHand)
+            val outFile = File(fpDir, "fp_${label}_${timestamp}.png")
+            val ok = segImage.saveToFile(outFile, "PNG")
+            Log.i(TAG, "Segment save label=$label ok=$ok path=${outFile.absolutePath}")
+            logToFile("saveFingerSegments: label=$label ok=$ok path=${outFile.absolutePath}")
+        }
+
+        val jpegBytes = indicesByX.mapNotNull { idx ->
+            val segImage = segmentImageArray[idx]
+            segImage.toBitmap()?.let { bitmapToJpegBytes(it) }
+        }
+
+        logToFile(
+            "saveFingerSegments: imageType=$imageType currentMode=$currentMode isLeftHand=$isLeftHand " +
+                    "segments=${segmentImageArray.size} jpegBytes=${jpegBytes.size}"
+        )
+
+
+        when {
+            // 2 thumbs capture: left-most = left thumb, right-most = right thumb
+            currentMode == MODE_TWO_THUMBS -> {
+                if (jpegBytes.size >= 2) {
+                    tenFingers[0] = jpegBytes[1]  // pos1 = right thumb
+                    tenFingers[5] = jpegBytes[0]  // pos6 = left thumb
+                }
+                captureStep = 2
+                runOnUiThread {
+                    tvStatus.text = "Capture 2/3 done: Both thumbs. Next: Left hand \u2013 4 fingers."
+                }
+            }
+
+            // Right hand 4 fingers (index→little)
+            currentMode == MODE_FOUR_FINGERS && !isLeftHand -> {
+                if (jpegBytes.size >= 4) {
+                    tenFingers[1] = jpegBytes[0]  // pos2 = right index
+                    tenFingers[2] = jpegBytes[1]  // pos3 = right middle
+                    tenFingers[3] = jpegBytes[2]  // pos4 = right ring
+                    tenFingers[4] = jpegBytes[3]  // pos5 = right little
+                }
+                captureStep = 1
+                runOnUiThread {
+                    tvStatus.text = "Capture 1/3 done: Right hand \u2013 4 fingers. Next: Both thumbs."
+                }
+            }
+
+            // Left hand 4 fingers (index→little)
+            currentMode == MODE_FOUR_FINGERS && isLeftHand -> {
+                if (jpegBytes.size >= 4) {
+                    // indicesByX: 0 = little, 1 = ring, 2 = middle, 3 = index
+                    tenFingers[6] = jpegBytes[3]  // pos7 = left index
+                    tenFingers[7] = jpegBytes[2]  // pos8 = left middle
+                    tenFingers[8] = jpegBytes[1]  // pos9 = left ring
+                    tenFingers[9] = jpegBytes[0]  // pos10 = left little
+                }
+                captureStep = 3
+                runOnUiThread {
+                    tvStatus.text = "Capture 3/3 done: Left hand \u2013 4 fingers."
+                }
+            }
+        }
+
+        val filled = tenFingers.count { it != null }
+        Log.i(TAG, "Collected $filled / 10 finger images, captureStep=$captureStep")
+        logToFile("Collected $filled / 10 finger images, captureStep=$captureStep")
+        Log.i(TAG, "Collected $filled / 10 finger images")
+
+        if (captureStep == 3) {
+            logToFile("captureStep == 3, calling finishWithAllFingers")
+            runOnUiThread {
+                tvStatus.text = "All fingerprints captured ($filled / 10). Returning to helper..."
+            }
+            finishWithAllFingers(
+                tenFingers[0],
+                tenFingers[1],
+                tenFingers[2],
+                tenFingers[3],
+                tenFingers[4],
+                tenFingers[5],
+                tenFingers[6],
+                tenFingers[7],
+                tenFingers[8],
+                tenFingers[9]
+            )
+        } else {
+            runOnUiThread {
+                tvStatus.text = "Captured $filled / 10 fingerprints; continue with next step."
+            }
+        }
+    }
+
+    private fun fingerLabelForSegment(
+        rank: Int,
+        imageType: IBScanDevice.ImageType?,
+        isLeft: Boolean
+    ): String {
+        return when (imageType) {
+            IBScanDevice.ImageType.FLAT_FOUR_FINGERS -> {
+                if (isLeft) {
+                    when (rank) {
+                        0 -> "L_pinky"
+                        1 -> "L_ring"
+                        2 -> "L_middle"
+                        3 -> "L_index"
+                        else -> "L_unknown$rank"
+                    }
+                } else {
+                    when (rank) {
+                        0 -> "R_index"
+                        1 -> "R_middle"
+                        2 -> "R_ring"
+                        3 -> "R_pinky"
+                        else -> "R_unknown$rank"
+                    }
+                }
+            }
+            IBScanDevice.ImageType.FLAT_TWO_FINGERS -> {
+                when (rank) {
+                    0 -> "L_thumb"
+                    1 -> "R_thumb"
+                    else -> "thumb$rank"
+                }
+            }
+            else -> {
+                if (isLeft) "L_finger$rank" else "R_finger$rank"
+            }
+        }
+    }
+}

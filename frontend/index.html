@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voter Registration System - COMELEC</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <img src="assets/comelec_logo.png" alt="COMELEC Logo" class="logo">
+                <div class="header-text">
+                    <h1>Commission on Elections</h1>
+                    <p>Voter Registration System</p>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <button type="button" onclick="fillTestData()" style="
+                        background: #059669;
+                        color: white;
+                        border: none;
+                        padding: 12px 24px;
+                        border-radius: 8px;
+                        font-size: 14px;
+                        font-weight: 600;
+                        cursor: pointer;
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        transition: transform 0.2s, box-shadow 0.2s;
+                        box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+                    " onmouseover="this.style.transform='translateY(-2px)'; this.style.background='#047857'; this.style.boxShadow='0 6px 16px rgba(5, 150, 105, 0.4)';" onmouseout="this.style.transform='translateY(0)'; this.style.background='#059669'; this.style.boxShadow='0 4px 12px rgba(5, 150, 105, 0.3)';">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 11l3 3L22 4"></path>
+                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                        </svg>
+                        Fill Test Data
+                    </button>
+                    <button type="button" id="testQrBtn" style="
+                        background: #0d9488;
+                        color: white;
+                        border: none;
+                        padding: 12px 24px;
+                        border-radius: 8px;
+                        font-size: 14px;
+                        font-weight: 600;
+                        cursor: pointer;
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        transition: transform 0.2s, box-shadow 0.2s;
+                        box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
+                    " onmouseover="this.style.transform='translateY(-2px)'; this.style.background='#0f766e'; this.style.boxShadow='0 6px 16px rgba(15, 118, 110, 0.4)';" onmouseout="this.style.transform='translateY(0)'; this.style.background='#0d9488'; this.style.boxShadow='0 4px 12px rgba(13, 148, 136, 0.3)';">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 20h9"></path>
+                            <path d="M12 4h9"></path>
+                            <path d="M12 12h9"></path>
+                            <path d="M3 5h5v5H3z"></path>
+                            <path d="M3 14h5v5H3z"></path>
+                        </svg>
+                        Test QR
+                    </button>
+                    <button type="button" onclick="openDatabaseViewer()" style="
+                        background: #1e3a8a;
+                        color: white;
+                        border: none;
+                        padding: 12px 24px;
+                        border-radius: 8px;
+                        font-size: 14px;
+                        font-weight: 600;
+                        cursor: pointer;
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        transition: transform 0.2s, box-shadow 0.2s;
+                        box-shadow: 0 4px 12px rgba(30, 58, 138, 0.3);
+                    " onmouseover="this.style.transform='translateY(-2px)'; this.style.background='#1e40af'; this.style.boxShadow='0 6px 16px rgba(30, 58, 138, 0.4)';" onmouseout="this.style.transform='translateY(0)'; this.style.background='#1e3a8a'; this.style.boxShadow='0 4px 12px rgba(30, 58, 138, 0.3)';">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="3" y1="9" x2="21" y2="9"></line>
+                            <line x1="9" y1="21" x2="9" y2="9"></line>
+                        </svg>
+                        Database Viewer
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="form-container">
+            <div class="form-header">
+                <h2>APPLICATION FOR REGISTRATION</h2>
+                <p class="form-subtitle">CEF-1, Series of 2022</p>
+            </div>
+
+            <form id="registrationForm">
+                <!-- Part 1: Personal Information -->
+                <section class="form-section">
+                    <h3 class="section-title">Part 1 - PERSONAL INFORMATION</h3>
+                    <p class="section-subtitle">(To be filled out by Applicant)</p>
+
+                    <!-- Name -->
+                    <div class="field-group">
+                        <label class="field-label">NAME <span class="required">*</span></label>
+                        <div class="name-fields">
+                            <div class="field">
+                                <input type="text" id="lastName" name="lastName" placeholder="Last Name" required>
+                                <small>Last Name</small>
+                            </div>
+                            <div class="field">
+                                <input type="text" id="firstName" name="firstName" placeholder="First Name" required>
+                                <small>First Name</small>
+                            </div>
+                            <div class="field">
+                                <input type="text" id="middleName" name="middleName" placeholder="Middle Name">
+                                <small>Middle Name</small>
+                            </div>
+                            <div class="field small">
+                                <input type="text" id="suffix" name="suffix" placeholder="Jr./Sr./III">
+                                <small>Suffix</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Address -->
+                    <div class="field-group">
+                        <label class="field-label">RESIDENCE/ADDRESS <span class="required">*</span></label>
+                        <div class="address-fields">
+                            <div class="field">
+                                <input type="text" id="region" name="region" placeholder="Region" list="addressRegionOptions" required>
+                                <small>Region</small>
+                            </div>
+                            <div class="field">
+                                <input type="text" id="province" name="province" placeholder="Province" list="addressProvinceOptions" required>
+                                <small>Province</small>
+                            </div>
+                            <div class="field">
+                                <input type="text" id="cityMunicipality" name="cityMunicipality" placeholder="City/Municipality" list="addressCityOptions" required>
+                                <small>City/Municipality</small>
+                            </div>
+                            <div class="field">
+                                <input type="text" id="barangay" name="barangay" placeholder="Barangay/Sitio/Purok" required>
+                                <small>Barangay/Sitio/Purok</small>
+                            </div>
+                            <div class="field full-width">
+                                <input type="text" id="houseStreet" name="houseStreet" placeholder="House No. / Street">
+                                <small>House No. / Street</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Citizenship and Sex -->
+                    <div class="field-group-row">
+                        <div class="field-group half">
+                            <label class="field-label">CITIZENSHIP <span class="required">*</span></label>
+                            <div class="radio-group">
+                                <label class="radio-label">
+                                    <input type="radio" name="citizenship" value="byBirth" checked>
+                                    <span>By Birth</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="citizenship" value="naturalized">
+                                    <span>Naturalized</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="citizenship" value="reacquired">
+                                    <span>Reacquired</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="field-group half">
+                            <label class="field-label">SEX <span class="required">*</span></label>
+                            <div class="radio-group">
+                                <label class="radio-label">
+                                    <input type="radio" name="sex" value="Male" checked>
+                                    <span>Male</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="sex" value="Female">
+                                    <span>Female</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Date of Birth -->
+                    <div class="field-group">
+                        <label class="field-label">DATE OF BIRTH <span class="required">*</span></label>
+                        <div class="date-fields">
+                            <div class="field">
+                                <select id="birthMonth" name="birthMonth" required>
+                                    <option value="">Month</option>
+                                    <option value="01">January</option>
+                                    <option value="02">February</option>
+                                    <option value="03">March</option>
+                                    <option value="04">April</option>
+                                    <option value="05">May</option>
+                                    <option value="06">June</option>
+                                    <option value="07">July</option>
+                                    <option value="08">August</option>
+                                    <option value="09">September</option>
+                                    <option value="10">October</option>
+                                    <option value="11">November</option>
+                                    <option value="12">December</option>
+                                </select>
+                                <small>Month</small>
+                            </div>
+                            <div class="field">
+                                <input type="number" id="birthDay" name="birthDay" placeholder="Day" min="1" max="31" required>
+                                <small>Day</small>
+                            </div>
+                            <div class="field">
+                                <input type="number" id="birthYear" name="birthYear" placeholder="Year" min="1900" max="2007" required>
+                                <small>Year</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Place of Birth -->
+                    <div class="field-group">
+                        <label class="field-label">PLACE OF BIRTH <span class="required">*</span></label>
+                        <div class="birth-place-fields">
+                            <div class="field">
+                                <input type="text" id="birthRegion" name="birthRegion" placeholder="Region" list="birthRegionOptions" required>
+                                <small>Region</small>
+                            </div>
+                            <div class="field">
+                                <input type="text" id="birthProvince" name="birthProvince" placeholder="Province" list="birthProvinceOptions" required>
+                                <small>Province</small>
+                            </div>
+                            <div class="field">
+                                <input type="text" id="birthCityMunicipality" name="birthCityMunicipality" placeholder="City/Municipality" list="birthCityOptions" required>
+                                <small>City/Municipality</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Period of Residence -->
+                    <div class="field-group">
+                        <label class="field-label">PERIOD OF RESIDENCE <span class="required">*</span></label>
+                        <div class="residence-fields">
+                            <div class="field">
+                                <input type="number" id="residenceYearsCity" name="residenceYearsCity" placeholder="Years" min="0" required>
+                                <small>In the City/Mun (Years)</small>
+                            </div>
+                            <div class="field">
+                                <input type="number" id="residenceMonthsCity" name="residenceMonthsCity" placeholder="Months" min="0" max="11" required>
+                                <small>In the City/Mun (Months)</small>
+                            </div>
+                            <div class="field">
+                                <input type="number" id="residenceYearsPH" name="residenceYearsPH" placeholder="Years" min="0" required>
+                                <small>In the Philippines (Years)</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Profession/Occupation -->
+                    <div class="field-group">
+                        <label class="field-label">PROFESSION / OCCUPATION</label>
+                        <input type="text" id="occupation" name="occupation" placeholder="Enter your profession or occupation">
+                    </div>
+
+                    <!-- Civil Status -->
+                    <div class="field-group">
+                        <label class="field-label">CIVIL STATUS <span class="required">*</span></label>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="civilStatus" value="Single" checked>
+                                <span>Single</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="civilStatus" value="Married">
+                                <span>Married</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="civilStatus" value="Widow/er">
+                                <span>Widow/er</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="civilStatus" value="Legally Separated">
+                                <span>Legally Separated</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Spouse Name (shown if married) -->
+                    <div class="field-group" id="spouseNameGroup" style="display: none;">
+                        <label class="field-label">NAME OF SPOUSE (If Married)</label>
+                        <input type="text" id="spouseName" name="spouseName" placeholder="Enter spouse's name">
+                    </div>
+
+                    <!-- Parent's Name -->
+                    <div class="field-group">
+                        <label class="field-label">PARENT'S NAME <span class="required">*</span></label>
+                        <div class="parent-fields">
+                            <div class="field">
+                                <input type="text" id="fatherName" name="fatherName" placeholder="Father's Name" required>
+                                <small>Father's Name</small>
+                            </div>
+                            <div class="field">
+                                <input type="text" id="motherMaidenName" name="motherMaidenName" placeholder="Mother's Maiden Name" required>
+                                <small>Mother's Maiden Name</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contact Information -->
+                    <div class="field-group-row">
+                        <div class="field-group half">
+                            <label class="field-label">CONTACT NO.</label>
+                            <input type="tel" id="contactNo" name="contactNo" placeholder="e.g., 09171234567">
+                        </div>
+                        <div class="field-group half">
+                            <label class="field-label">E-MAIL ADDRESS</label>
+                            <input type="email" id="email" name="email" placeholder="your.email@example.com">
+                        </div>
+                    </div>
+
+                    <!-- Special Categories -->
+                    <div class="field-group">
+                        <label class="field-label">SPECIAL CATEGORIES (Check all that apply)</label>
+                        <div class="checkbox-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="indigenousPeople" id="indigenousPeople">
+                                <span>Indigenous People</span>
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="illiterate" id="illiterate">
+                                <span>Illiterate</span>
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="seniorCitizen" id="seniorCitizen">
+                                <span>Senior Citizen</span>
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="pwd" id="pwd">
+                                <span>Person with Disability</span>
+                            </label>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Submit Section -->
+                <section class="form-section">
+                    <div class="consent-section">
+                        <label class="checkbox-label consent-label">
+                            <input type="checkbox" id="consent" name="consent" required>
+                            <span>I do solemnly swear that the above statements regarding my person are true and correct; that I possess all the qualifications and none of the disqualifications of a voter; and that I am not registered in any precinct. I authorize and give my consent to the Commission on Elections to collect and process the personal data I supplied herein for purposes of voter registration and elections.</span>
+                        </label>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="reset" class="btn btn-secondary btn-large">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                            Clear Form
+                        </button>
+                        <button type="submit" class="btn btn-primary btn-large" id="submitBtn">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                            </svg>
+                            Submit Registration
+                        </button>
+                    </div>
+                </section>
+            </form>
+        </div>
+
+        <!-- Location datalists -->
+        <datalist id="addressRegionOptions"></datalist>
+        <datalist id="addressProvinceOptions"></datalist>
+        <datalist id="addressCityOptions"></datalist>
+        <datalist id="birthRegionOptions"></datalist>
+        <datalist id="birthProvinceOptions"></datalist>
+        <datalist id="birthCityOptions"></datalist>
+
+        <!-- QR Modal -->
+        <div id="qrModal" class="modal" style="display: none;">
+            <div class="modal-content qr-modal-content">
+                <h2>Registration QR</h2>
+                <div class="button-group qr-modal-actions" style="margin-bottom: 20px;">
+                    <button type="button" id="generateQrBtn" class="btn btn-primary">Generate QR</button>
+                    <button type="button" id="skipQrDevBtn" class="btn" style="background: #f59e0b; color: white; border: 2px solid #d97706;">⚡ Skip QR (Dev Mode)</button>
+                </div>
+                <div class="qr-modal-body">
+                    <div id="qrOutput" class="qr-output" style="display: none;">
+                        <div id="qrCode" class="qr-code-box"></div>
+                    </div>
+                </div>
+                <div class="button-group qr-modal-actions qr-modal-actions-bottom" style="margin-top: 20px;">
+                    <button type="button" id="downloadQrBtn" class="btn btn-secondary" disabled>Download PNG</button>
+                    <button type="button" id="closeQrBtn" class="btn btn-secondary">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+            <div class="loading-spinner"></div>
+            <p>Processing your registration...</p>
+        </div>
+
+        <!-- Success Modal -->
+        <div id="successModal" class="modal" style="display: none;">
+            <div class="modal-content success">
+                <div class="modal-icon">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                </div>
+                <h2>Registration Successful!</h2>
+                <p id="successMessage">Your voter registration has been submitted successfully.</p>
+                <div id="successDetails"></div>
+                <button type="button" class="btn btn-primary" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+
+        <!-- Error Modal -->
+        <div id="errorModal" class="modal" style="display: none;">
+            <div class="modal-content error">
+                <div class="modal-icon">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="15" y1="9" x2="9" y2="15"></line>
+                        <line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                </div>
+                <h2>Registration Failed</h2>
+                <p id="errorMessage">An error occurred while processing your registration.</p>
+                <button type="button" class="btn btn-primary" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2025 Commission on Elections. All rights reserved.</p>
+        <p>Created by iOne Resources Inc.</p>
+    </footer>
+
+    <script src="qrcode.min.js"></script>
+    <script src="qr_flow.js"></script>
+    <script src="registration_qr.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

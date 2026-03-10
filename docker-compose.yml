@@ -1,0 +1,77 @@
+version: '3.1'
+
+services:
+  abismaster01:
+    image: ${ABIS_IMAGE}
+    restart: always
+    user: root
+    network_mode: "${NETWORK_MODE}"
+    environment:
+      LICENSE_TOKEN: ${LICENSE_TOKEN}
+      ABIS_SERVICES: Master
+      NUM_MATCHERS: "-1"
+    #volumes:
+    #  - /opt/Tech5/T5-ABIS:/opt/Tech5/T5-ABIS
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1g"
+        max-file: "100"
+
+  tc:
+    image: ${ABIS_IMAGE}
+    restart: always
+    user: root
+    network_mode: "${NETWORK_MODE}"
+    environment:
+      LICENSE_TOKEN: ${LICENSE_TOKEN}
+      ABIS_SERVICES: TC
+    depends_on:
+      - abismaster01
+    #volumes:
+    #  - /opt/Tech5/T5-ABIS:/opt/Tech5/T5-ABIS
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1g"
+        max-file: "50"
+
+  matcher:
+    image: ${ABIS_IMAGE}
+    restart: always
+    user: root
+    network_mode: "${NETWORK_MODE}"
+    environment:
+      LICENSE_TOKEN: ${LICENSE_TOKEN}
+      ABIS_SERVICES: Matcher
+      MATCHERDB_DRIVER: ${MATCHERDB_DRIVER}
+      MATCHERDB_USERNAME: ${MATCHERDB_USERNAME}
+      MATCHERDB_PASSWORD: ${MATCHERDB_PASSWORD}
+      MATCHERDB_IP: ${MATCHERDB_IP}
+    depends_on:
+      - abismaster01
+    #volumes:
+    #  - /opt/Tech5/T5-ABIS:/opt/Tech5/T5-ABIS
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1g"
+        max-file: "50"
+
+  verifier:
+    image: ${ABIS_IMAGE}
+    restart: always
+    user: root
+    network_mode: "${NETWORK_MODE}"
+    environment:
+      LICENSE_TOKEN: ${LICENSE_TOKEN}
+      ABIS_SERVICES: Verifier
+    depends_on:
+      - abismaster01
+    #volumes:
+    #  - /opt/Tech5/T5-ABIS:/opt/Tech5/T5-ABIS
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1g"
+        max-file: "50"

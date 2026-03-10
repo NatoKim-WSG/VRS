@@ -1,0 +1,123 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-blue: #0a3263;
+  --brand-blue-dark: #071e3f;
+  --brand-blue-soft: #cfdcf6;
+  --brand-yellow: #f2b316;
+  --brand-yellow-soft: #f9e7a4;
+  --brand-ink: #0b1324;
+  --brand-muted: #47566d;
+  --surface: #f2f4f8;
+}
+
+body {
+  color: var(--brand-ink);
+  background:
+    radial-gradient(circle at top right, rgba(242, 179, 22, 0.14), transparent 46%),
+    radial-gradient(circle at 20% 24%, rgba(10, 50, 99, 0.2), transparent 40%),
+    linear-gradient(180deg, #eef2f8 0%, #e9eef6 50%, #f6f8fc 100%);
+  font-family: var(--font-body), "Segoe UI", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading), "Segoe UI", Arial, sans-serif;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 140px;
+}
+
+a,
+button,
+input,
+select,
+textarea {
+  font-size: 1rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--brand-yellow);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  body {
+    font-size: 15px;
+  }
+}
+
+.page-shell {
+  animation: pageFadeIn 320ms ease forwards;
+}
+
+.brand-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  background: var(--brand-yellow);
+  color: var(--brand-blue-dark);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.brand-panel {
+  background: var(--surface);
+  border-radius: 24px;
+  box-shadow: 0 18px 40px rgba(11, 58, 121, 0.1);
+  border: 1px solid rgba(7, 30, 63, 0.12);
+}
+
+.brand-outline {
+  border: 1px solid rgba(11, 58, 121, 0.18);
+}
+
+.hero-sheen {
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.18), transparent 55%),
+    linear-gradient(120deg, rgba(246, 194, 31, 0.2), rgba(11, 58, 121, 0.1));
+}
+
+@keyframes progress-move {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.slow-spin {
+  animation: spin 1.6s linear infinite;
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}

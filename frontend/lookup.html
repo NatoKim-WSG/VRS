@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<link rel="stylesheet" href="lookup.css">
+</head>
+<body>
+<div class="wrap">
+<header class="hdr">
+<div class="brand">
+<img class="logo" alt="Logo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%231e3a8a' stroke='%23fbbf24' stroke-width='3'/%3E%3Ctext x='50' y='60' font-size='40' text-anchor='middle' fill='%23fbbf24' font-family='Arial' font-weight='bold'%3EL%3C/text%3E%3C/svg%3E"/>
+<div>
+<h1>Precint Finder</h1>
+<p>Search by name & Verify by face</p>
+</div>
+</div>
+<nav><a class="link" href="index.html">Back to Registration</a></nav>
+</header>
+
+
+<main class="grid">
+<section class="card">
+<h2 class="title">Search</h2>
+<form id="form" class="form" autocomplete="off">
+<div class="row2">
+<div class="field">
+<label for="lastName">Last name</label>
+<input id="lastName" required placeholder="e.g., DELA CRUZ" />
+</div>
+<div class="field">
+<label for="firstName">First name</label>
+<input id="firstName" required placeholder="e.g., JUAN" />
+</div>
+</div>
+
+
+<div class="capture">
+<h3>Face verification</h3>
+<ol class="tips">
+<li>Good lighting, face centered.</li>
+<li>Remove hats/masks & look at the camera.</li>
+</ol>
+<div class="stage">
+<video id="video" playsinline autoplay muted class="hide"></video>
+<canvas id="canvas" class="hide"></canvas>
+<div id="preview" class="preview hide"><img id="img" alt="Face preview"/></div>
+</div>
+<div class="btns">
+<button type="button" id="btnOpen" class="btn outline">Start camera</button>
+<button type="button" id="btnShot" class="btn primary hide">Capture</button>
+<button type="button" id="btnRetake" class="btn outline hide">Retake</button>
+</div>
+</div>
+
+
+<div class="actions">
+<button id="btnVerify" class="btn primary xl" disabled>Verify & Reveal Data</button>
+</div>
+</form>
+</section>
+
+
+<section class="card">
+<h2 class="title">Result</h2>
+<div id="status" class="status">Enter name and capture a face photo.</div>
+<div id="result" class="result hide">
+<div class="badge">Face score: <strong id="score">—</strong></div>
+<div id="ids" class="ids"></div>
+<div id="rec" class="rec"></div>
+</div>
+</section>
+</main>
+
+
+<footer class="ftr">© 2025 Identity Lookup • White / Blue / Gold</footer>
+</div>
+
+
+<div id="overlay" class="overlay hide" role="status" aria-live="polite">
+<div class="spinner"></div>
+<p>Verifying…</p>
+</div>
+
+
+<script src="lookup.js"></script>
+</body>
+</html>
